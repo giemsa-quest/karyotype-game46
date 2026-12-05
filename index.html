@@ -1,0 +1,399 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>カリオパズル46</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=Zen+Maru+Gothic:wght@500;700;900&display=swap" rel="stylesheet">
+<style>
+/* VOICE: playful puzzle, still a real lab underneath: stickers, chunky buttons, a score that cheers
+   IDEA: peering down a microscope eyepiece and sorting what you find onto a lab notebook's graph paper
+   PICTURE: the round eyepiece view in a black scope housing beside a graph-paper karyogram, live score bar on top
+   COLOUR and TYPE: sticky-note yellow ground, ink black, Giemsa magenta and cobalt stickers; Dela Gothic One for title and numbers, Zen Maru Gothic for text
+   LAYOUT: title strip with score chips, chunky toolbar, stage, speech-bubble messages; stacks below 840px */
+:root{color-scheme:light dark;--bg:light-dark(#ffd84d,#1e1a0c);--ink:light-dark(#141414,#fff6d6);--paper:light-dark(#fffdf3,#2a2614);--mag:#d1237a;--cob:#2456d6;--line:#141414;--ok:#2456d6;--bad:#e0312b;--flip:#f08a00}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "Zen Maru Gothic","Hiragino Maru Gothic ProN",sans-serif;font-weight:500;overflow-x:clip}
+.wrap{max-width:1240px;margin:0 auto;padding:0 max(3vw,12px)}
+.top{display:flex;flex-wrap:wrap;align-items:center;gap:10px 18px;padding-top:18px}
+h1{font:400 clamp(30px,5vw,48px)/1.05 "Dela Gothic One",sans-serif;margin:0;letter-spacing:.02em}
+h1 span{color:var(--mag)}
+.sub{font-size:14px;font-weight:700;margin:0}
+.chips{margin-left:auto;display:flex;gap:8px;flex-wrap:wrap}
+.chip{background:var(--paper);border:2.5px solid var(--line);border-radius:14px;box-shadow:3px 3px 0 var(--line);padding:2px 12px 4px;display:flex;flex-direction:column;line-height:1.15;min-width:84px}
+.chip small{font-size:13px;font-weight:700}
+.chip b{font:400 24px "Dela Gothic One",sans-serif;white-space:nowrap;font-variant-numeric:tabular-nums}
+.chip.sc b{color:var(--mag)}.chip.cb b{color:var(--cob)}
+.chip.pop{animation:pop .3s}
+@keyframes pop{50%{transform:scale(1.12) rotate(-2deg)}}
+.ctrl{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:14px 0 10px}
+select,button{font:inherit;font-weight:700;font-size:16px;min-height:44px;border-radius:12px;border:2.5px solid var(--line);background:var(--paper);color:var(--ink);padding:0 14px;box-shadow:3px 3px 0 var(--line);transition:transform .08s,box-shadow .08s}
+button{cursor:pointer}
+button:active{transform:translate(2px,2px);box-shadow:1px 1px 0 var(--line)}
+button:focus-visible,select:focus-visible{outline:3px solid var(--cob);outline-offset:3px}
+button.go{background:var(--mag);color:#fff}
+button.new{background:var(--cob);color:#fff}
+button[aria-pressed=true]{background:#141414;color:#ffd84d}
+button:disabled{opacity:.4;cursor:default;box-shadow:none}
+.sep{width:2px;height:30px;background:var(--line);opacity:.25;margin:0 4px}
+.msg{position:relative;background:var(--paper);border:2.5px solid var(--line);border-radius:16px;padding:10px 16px;margin:0 0 16px;min-height:52px;box-shadow:4px 4px 0 var(--line)}
+.msg::before{content:"";position:absolute;left:28px;bottom:-12px;width:18px;height:18px;background:var(--paper);border-right:2.5px solid var(--line);border-bottom:2.5px solid var(--line);transform:rotate(45deg)}
+.msg h3{font:400 24px "Dela Gothic One",sans-serif;margin:0 0 4px}
+.msg p{margin:3px 0}
+.msg .q{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:8px;margin-top:8px}
+.msg .q button{text-align:left}
+.stars{font-size:40px;letter-spacing:4px;line-height:1;color:#141414}
+.stars i{font-style:normal;color:#f2b600;-webkit-text-stroke:1.5px #141414;display:inline-block;animation:st .5s backwards}
+.stars i:nth-child(2){animation-delay:.2s}.stars i:nth-child(3){animation-delay:.4s}
+.stars u{text-decoration:none;color:#e3d6a6}
+@keyframes st{0%{transform:scale(0) rotate(-90deg)}70%{transform:scale(1.3)}}
+.rank{display:inline-block;background:var(--mag);color:#fff;border:2.5px solid var(--line);border-radius:10px;padding:2px 12px;font:900 18px/1.3 "Zen Maru Gothic",sans-serif;margin-left:8px;transform:rotate(-3deg);vertical-align:middle}
+.res{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:6px;margin:10px 0}
+.res div{background:#fff7cf;border:2px solid var(--line);border-radius:10px;padding:4px 10px;font-size:13px;font-weight:700;display:flex;flex-direction:column;color:#141414}
+.res b{font:400 19px "Dela Gothic One",sans-serif;white-space:nowrap}
+.rec{font-size:13px;opacity:.75;overflow-wrap:anywhere}
+.stage{background:#141414;border:3px solid var(--line);border-radius:22px;overflow:hidden;box-shadow:6px 6px 0 var(--line)}
+#sv{display:block;width:100%;height:auto;user-select:none;-webkit-user-select:none;touch-action:pan-y pinch-zoom}
+.pc{touch-action:none;cursor:grab;transition:transform .28s cubic-bezier(.3,1.5,.5,1)}
+.pc.drag{transition:none;cursor:grabbing}
+.pc .ol{fill:none;stroke:#2b2b2b;stroke-width:.7}
+.pc.sel .ol{stroke:var(--mag);stroke-width:2.6}
+.pc.ok .ol{stroke:var(--ok);stroke-width:1.8}
+.pc.bad .ol{stroke:var(--bad);stroke-width:2.8}
+.pc.flip .ol{stroke:var(--flip);stroke-width:2.8}
+.pc.shake>g,.pc.shake>path{animation:shk .4s}
+@keyframes shk{20%,60%{transform:translateX(-3px)}40%,80%{transform:translateX(3px)}}
+.slot{fill:transparent;stroke:none}
+.slot.hov{fill:rgba(209,35,122,.12);stroke:#d1237a;stroke-width:2;stroke-dasharray:4 3}
+.slab{font:400 14px "Dela Gothic One",sans-serif;fill:#141414;text-anchor:middle}
+.glab{font:400 13px "Dela Gothic One",sans-serif;fill:#d1237a}
+.fly{font:400 15px "Dela Gothic One",sans-serif;text-anchor:middle;pointer-events:none;animation:fly .9s forwards;paint-order:stroke;stroke:#fff;stroke-width:3px}
+@keyframes fly{to{transform:translateY(-34px);opacity:0}}
+.cf{position:fixed;top:-20px;width:10px;height:14px;pointer-events:none;z-index:9;animation:fall linear forwards;border:1.5px solid #141414}
+@keyframes fall{to{transform:translateY(110vh) rotate(720deg)}}
+.note{font-size:14px;font-weight:700;margin:14px 0 0}
+section{padding:26px 0}
+section h2{font:400 26px "Dela Gothic One",sans-serif;margin:0 0 12px}
+details{background:var(--paper);border:2.5px solid var(--line);border-radius:14px;padding:8px 16px;margin:0 0 10px;box-shadow:3px 3px 0 var(--line)}
+summary{cursor:pointer;font-weight:900;min-height:34px;display:flex;align-items:center}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{border-bottom:1.5px solid rgba(20,20,20,.25);padding:6px 8px;text-align:left;vertical-align:top}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,280px),1fr));gap:10px;margin-top:8px}
+.card{display:flex;gap:10px;background:#fff7cf;color:#141414;border:2px solid var(--line);border-radius:12px;padding:8px}
+.card svg{flex:none;background:#fff;border-radius:6px}
+.card h4{margin:0;font-size:16px;font-weight:900}
+.card p{margin:0;font-size:14px;line-height:1.5}
+.caveat p{margin:6px 0;max-width:70em}
+footer{font-size:13px;padding-bottom:30px}
+@media(max-width:600px){.chips{margin-left:0;width:100%}.chip{min-width:0;flex:1;padding:2px 8px 4px}.chip b{font-size:17px}.sep{display:none}}
+@media(prefers-reduced-motion:reduce){.pc,.chip.pop,.stars i,.fly,.cf{animation:none;transition:none}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<div class="top">
+ <div><h1>カリオ<span>パズル</span>46</h1><p class="sub">顕微鏡の中の46本を、正しい番号に並べよう</p></div>
+ <div class="chips">
+  <div class="chip sc"><small>スコア</small><b id="sc">0</b></div>
+  <div class="chip cb"><small>コンボ</small><b id="cb">×0</b></div>
+  <div class="chip"><small>のこり</small><b id="pg">46</b></div>
+  <div class="chip"><small>タイム</small><b id="tm">00:00</b></div>
+ </div>
+</div>
+<div class="ctrl">
+ <select id="mode" aria-label="出題"></select>
+ <select id="lvl" aria-label="難易度"><option value="1">かんたん（見本あり）</option><option value="2" selected>ふつう</option><option value="3">むずかしい（向きも）</option></select>
+ <button id="new" class="new">もう一回</button>
+ <span class="sep"></span>
+ <button id="judge" class="go">判定！</button>
+ <button id="hint">ヒント</button>
+ <button id="flipb">くるっと反転</button>
+ <button id="grp" aria-pressed="false">群カラー</button>
+ <button id="ghost" aria-pressed="false">見本</button>
+ <button id="ans">ギブアップ</button>
+</div>
+<div class="msg" id="msg" aria-live="polite"></div>
+<div class="stage"><svg id="sv" xmlns="http://www.w3.org/2000/svg" aria-label="顕微鏡の視野と核型シート"><defs id="defs"></defs><g id="bg"></g><g id="pcs" class="pcs"></g><g id="fx"></g></svg></div>
+<p class="note">遊び方：染色体を番号の上へドラッグ（タップで選んで番号をタップでもOK）。正しい位置に置くとその場で得点、続けて正解するとコンボでボーナス。間違えるとコンボが途切れて減点です。むずかしいでは、選んだ染色体をもう一度タップすると上下が反転します。</p>
+
+<section>
+<h2>ずかん</h2>
+<details><summary>A〜G群の分類（ISCN）</summary><div class="scroll"><table id="gtab"></table></div></details>
+<details><summary>染色体ごとの見分けポイント（答えを含みます）</summary><div class="cards" id="cards"></div></details>
+<details><summary>異常核型ステージの解説</summary><div id="abx"></div></details>
+<details><summary>このゲームの限界（必ずお読みください）</summary><div class="caveat">
+<p>染色体像は、NCBIが公開するヒト（GRCh38）のISCN 400バンドレベル・イディオグラム座標から、相対長、セントロメアの位置、バンドの濃淡区分を模式的に描いたものです。</p>
+<p>実際のG分染標本でみられる凝縮度の差、曲がり・ねじれ・重なり、姉妹染色分体の離開、サテライトやヘテロクロマチン（1q12、9q12、16q11.2、Yq12など）の多型、染色性のむらは再現していません。腫瘍の核型も、実務の複数細胞による記載を単一細胞に簡略化しています。教育・訓練用であり、診断や検査結果の判定には使用しないでください。</p>
+</div></details>
+<footer>データの出典とライセンス：バンドデータはNCBIの公開データ（ISCN 400 band level, GCF_000001305.14）で、<a href="https://eweitz.github.io/ideogram">ideogram.js</a> v1.53.0（© Eric Weitz）に同梱のファイルから取得しました。ideogram.js は CC0 1.0 Universal（パブリックドメイン提供）で公開されています。フォントはGoogle Fonts（SIL Open Font License 1.1）を使用しています。バンド名・表記はISCNに準拠した簡略形です。</footer>
+</section>
+</div>
+
+<script>
+{
+const RAW={"1":"p36.3:451:n p36.2:231:4 p36.1:577:n p35:324:4 p34.3:196:n p34.2:220:1 p34.1:185:n p33:335:3 p32:531:n p31:1548:4 p22:832:n p21:844:4 p13:820:n p12:185:2 p11:115:a q11:160:a q12:1118:v q21:678:n q22:335:2 q23:475:n q24:405:4 q25:440:n q31:1202:4 q32:1065:n q41:648:4 q42:486:n q43:370:3 q44:324:n","2":"p25:475:n p24:456:4 p23:627:n p22:587:4 p21:505:n p16:789:4 p15:243:n p14:294:2 p13:596:n p12:496:4 p11.2:466:n p11.1:131:a q11.1:163:a q11.2:353:n q12:421:4 q13:326:n q14.1:326:2 q14.2:82:n q14.3:326:2 q21:652:n q22:734:4 q23:326:n q24:828:4 q31:652:n q32:938:4 q33:570:n q34:449:4 q35:353:n q36:489:4 q37:747:n","3":"p26:257:4 p25:392:n p24:706:4 p23:219:n p22:392:4 p21:1336:n p14:801:4 p13:353:n p12:983:4 p11:134:a q11.1:160:a q11.2:301:v q12:141:n q13.1:490:4 q13.2:141:n q13.3:583:4 q21:537:n q22:329:4 q23:283:n q24:668:4 q25:433:n q26.1:508:4 q26.2:122:n q26.3:433:4 q27:320:n q28:330:3 q29:348:n","4":"p16:843:n p15.3:487:4 p15.2:119:n p15.1:408:4 p14:435:n p13:355:2 p12:303:n p11:145:a q11:116:a q12:438:n q13:773:4 q21:747:n q22:566:4 q23:103:n q24:515:2 q25:207:n q26:734:3 q27:283:n q28:863:4 q31.1:373:n q31.2:258:4 q31.3:360:n q32:619:4 q33:231:n q34:451:4 q35:438:n","5":"p15.3:574:n p15.2:241:2 p15.1:213:n p14:869:4 p13:547:n p12:268:2 p11:133:a q11.1:145:a q11.2:528:n q12:448:4 q13:725:n q14:805:4 q15:251:n q21:830:4 q22:225:n q23:949:4 q31:989:n q32:449:3 q33:369:n q34:580:4 q35:462:n","6":"p25:405:n p24:238:4 p23:404:n p22:726:4 p21.3:655:n p21.2:143:1 p21.1:428:n p12:619:4 p11.2:96:n p11.1:142:a q11:143:a q12:440:4 q13:262:n q14:428:4 q15:273:n q16:666:4 q21:678:n q22:1047:4 q23:428:n q24:630:4 q25:535:n q26:310:2 q27:404:n","7":"p22:470:n p21:830:4 p15:594:n p14:445:4 p13:359:n p12:371:4 p11.2:198:n p11.1:124:a q11.1:122:a q11.2:1092:n q21:1007:4 q22:680:n q31:1225:4 q32:449:n q33:255:2 q34:219:n q35:279:3 q36:631:n","8":"p23:610:n p22:528:4 p21:518:n p12:610:3 p11.2:345:n p11.1:132:a q11.1:148:a q11.2:257:n q12:493:4 q13:504:n q21.1:611:4 q21.2:129:n q21.3:621:4 q22:770:n q23:750:4 q24.1:602:n q24.2:257:4 q24.3:365:n","9":"p24:355:n p23:486:3 p22:101:n p21:719:4 p13:487:n p12:374:2 p11:112:a q11:139:a q12:922:v q13:169:n q21:1001:4 q22:992:n q31:516:4 q32:198:n q33:387:4 q34:992:n","10":"p15:456:n p14:385:3 p13:420:n p12:662:4 p11.2:554:n p11.1:143:a q11.1:142:a q11.2:460:n q21:1220:4 q22:946:n q23:708:4 q24:548:n q25:707:4 q26:699:n","11":"p15:1149:n p14:808:4 p13:305:n p12:377:4 p11.2:547:n p11.1:162:a q11:130:a q12:521:4 q13:843:n q14:757:4 q21:104:n q22:660:4 q23:948:n q24:347:4 q25:322:n","12":"p13:760:n p12:732:4 p11.2:430:n p11.1:183:a q11:97:a q12:495:4 q13:733:n q14:512:4 q15:344:n q21:1007:4 q22:423:n q23:513:4 q24.1:485:n q24.2:203:4 q24.3:583:n","13":"p13:301:v p12:301:s p11.2:402:v p11.1:200:a q11:147:a q12:668:n q13:276:4 q14:733:n q21:1065:4 q22:532:n q31:655:4 q32:462:n q33:323:4 q34:445:n","14":"p13:305:v p12:306:s p11.2:407:v p11.1:204:a q11.1:199:a q11.2:387:n q12:435:4 q13:390:n q21:808:4 q22:453:n q23:275:4 q24:915:n q31:515:4 q32:701:n","15":"p13:319:v p12:318:s p11.2:425:v p11.1:213:a q11.1:223:a q11.2:159:n q12:205:2 q13:181:n q14:368:3 q15:421:n q21:768:4 q22:603:n q23:268:1 q24:531:n q25:379:4 q26:689:n","16":"p13.3:410:n p13.2:228:2 p13.1:374:n p12:510:4 p11.2:538:n p11.1:127:a q11.1:123:a q11.2:501:v q12.1:158:n q12.2:149:2 q13:246:n q21:386:4 q22:439:n q23:466:4 q24:465:n","17":"p13:602:n p12:449:3 p11.2:441:n p11.1:126:a q11.1:144:a q11.2:288:n q12:333:2 q21:766:n q22:531:3 q23:270:n q24:491:4 q25:509:n","18":"p11.3:623:4 p11.2:567:n p11.1:111:a q11.1:132:a q11.2:429:n q12:859:4 q21:728:n q22:780:4 q23:421:n","19":"p13.3:668:n p13.2:401:1 p13.1:392:n p12:285:v p11:134:a q11:139:a q12:323:v q13.1:601:n q13.2:401:4 q13.3:366:n q13.4:410:4","20":"p13:471:n p12:534:4 p11.2:588:n p11.1:136:a q11.1:141:a q11.2:492:n q12:370:3 q13.1:343:n q13.2:334:3 q13.3:361:n","21":"p13:301:v p12:300:s p11.2:401:v p11.1:201:a q11.1:138:a q11.2:173:n q21:690:4 q22:996:n","22":"p13:308:v p12:296:s p11.2:489:v p11.1:139:a q11.1:139:a q11.2:516:n q12:400:4 q13:1113:n","X":"p22.3:428:n p22.2:214:4 p22.1:489:n p21:846:4 p11.4:275:n p11.3:194:3 p11.2:662:n p11.1:133:a q11:100:a q12:331:2 q13:733:n q21:1154:4 q22:392:n q23:401:3 q24:301:n q25:542:4 q26:452:n q27:521:4 q28:442:n","Y":"p11.3:286:4 p11.2:465:n p11.1:132:a q11.1:119:a q11.2:1167:n q12:1481:v"};
+const S=140/15100,W=12,R=W/2,FR=250;
+const IDS=[...Array(22)].map((_,i)=>String(i+1)).concat(['X','Y']);
+const CH={};
+for(const id of IDS){let pos=0;const bands=RAW[id].split(' ').map(t=>{const [n,l,c]=t.split(':');const b={n,s:pos,e:pos+(+l),c,chr:id};pos+=+l;return b});CH[id]={id,bands,len:pos,cen:bands.find(b=>b.n[0]==='q').s}}
+const bd=(id,n)=>CH[id].bands.find(b=>b.n===n);
+const at=(id,n,f)=>{const b=bd(id,n);return b.s+(b.e-b.s)*f};
+const END=id=>CH[id].len;
+function mk(segs){let bands=[],off=0,cen=null;for(const [id,a,b] of segs){const C=CH[id];if(cen===null&&a<=C.cen&&C.cen<=b)cen=off+C.cen-a;for(const x of C.bands){const s=Math.max(a,x.s),e=Math.min(b,x.e);if(e>s)bands.push({n:x.n,s:off+s-a,e:off+e-a,c:x.c,chr:x.chr})}off+=b-a}return{bands,len:off,cen}}
+const NORM={};for(const id of IDS)NORM[id]=mk([[id,0,END(id)]]);
+
+const GRP={A:['1','2','3'],B:['4','5'],C:['6','7','8','9','10','11','12','X'],D:['13','14','15'],E:['16','17','18'],F:['19','20'],G:['21','22','Y']};
+const GDESC={A:'大型。1・3番は中部着糸型、2番は次中部着糸型',B:'大型の次中部着糸型。p腕が短い',C:'中型の次中部着糸型（X染色体を含む）',D:'中型の端部着糸型。p腕にサテライト（ステーク）をもつ',E:'小型。16番はほぼ中部着糸型、17・18番は次中部着糸型',F:'小型の中部着糸型',G:'最小の端部着糸型。21・22番はサテライトあり、Yはなし'};
+const GCOL={A:'#fbe0e6',B:'#fdf0c8',C:'#dde9fb',D:'#efe0fb',E:'#fde3cd',F:'#d9f1ee',G:'#e9e9ee'};
+const gOf=id=>Object.keys(GRP).find(g=>GRP[g].includes(id));
+const FEAT={
+'1':'最大の中部着糸型。p腕遠位側（p32〜pter）は淡く、p31・p21の濃染が中央寄りに並ぶ。セントロメア直下のq12は大きなヘテロクロマチン（長さに多型）。q腕にq31・q41の濃染。',
+'2':'2番目に大きい次中部着糸型。両腕に濃染バンドがほぼ等間隔に並び、目立つヘテロクロマチンはない。q腕はq22・q24・q32・q36が規則的。',
+'3':'ほぼ中部着糸型。両腕の中央付近に濃染が集まり、上下ほぼ対称に見える。p腕中央のp21は幅広い淡染帯。',
+'4':'B群。p腕が短い。q腕全長に濃染バンドが細かく均等に並び、全体が縞模様に見える。',
+'5':'B群。p腕のp14の濃染が目立つ。q腕は中央部（q14〜q23）が濃く、その遠位にq31の幅広い淡染帯、先端寄りにq32〜q34の濃染。',
+'6':'C群最大。p腕中央のp21が幅広い淡染帯（窓）として目立ち、その上下にp22・p12の濃染。',
+'7':'p腕先端p22は淡く、直下のp21の濃染が帽子のように見える。q腕はq21とq31の幅広い濃染2本が目立つ。',
+'8':'特徴に乏しく見誤りやすい。p腕にp22・p12の濃染2本。q腕はq21とq23の濃染、その間のq22は淡い。',
+'9':'p腕にp21の濃染。セントロメア直下q12はヘテロクロマチン（G分染で淡く、長さや逆位の多型がある）。q腕遠位q34は幅広い淡染。',
+'10':'p腕は比較的淡くp12の濃染。q腕はq21・q23・q25の濃染3本が等間隔に並ぶ。',
+'11':'10番よりp腕が長い。p15は幅広い淡染。q腕はq14〜q22の濃い領域がセントロメアからやや離れて位置する。',
+'12':'C群でp腕が最も短い。p12の濃染1本。q腕はセントロメア近くのq12〜q21に濃染が集まる。',
+'13':'D群。q腕の遠位側に濃染が多い（q21・q31・q33）。',
+'14':'D群。q腕の近位側（q12・q21）が濃く、遠位のq24・q32は淡い。q31に濃染。',
+'15':'D群で最小。q腕の近位側（q14・q21）に濃染、遠位はq25以外は淡い。全体に淡めの印象。',
+'16':'E群のほぼ中部着糸型。セントロメア直下のq11.2はヘテロクロマチン（多型）。p12・q21・q23に濃染。',
+'17':'E群。q腕近位のq21は幅広い淡染で、遠位にq22・q24の濃染。p腕はp12の濃染。',
+'18':'E群で最小、p腕が短い。q腕はq12とq22の濃染2本。',
+'19':'F群。セントロメア周囲が濃く、両腕はほぼ淡い。',
+'20':'F群。p腕のp12が濃く、q腕は淡〜中等度。19番とは濃淡の印象が逆。',
+'21':'G群最小（ISCNでは22番より短い）。q腕近位寄りのq21に濃染1本、遠位のq22は淡い。',
+'22':'G群。q腕のq12に小さな濃染があり、q13は幅広く淡い。21番より全体に淡い。',
+'X':'C群サイズ（7番と同程度）。p21とq21の濃染がセントロメアを挟んで対称的に位置する。',
+'Y':'G群。サテライトを欠く。q腕遠位のq12は濃いヘテロクロマチンで、長さの個人差が大きい。'};
+
+const ABN=[
+{k:'t21',name:'トリソミー21',f:s=>`47,${s},+21`,extra:['21'],near:s=>`47,${s},+22`,ex:'ダウン症候群。約95%が標準型トリソミーで、残りはロバートソン転座型（例：der(14;21)）やモザイク。21番は22番より小さく、q21の濃染が見分けの決め手。'},
+{k:'t18',name:'トリソミー18',f:s=>`47,${s},+18`,extra:['18'],near:s=>`47,${s},+17`,ex:'エドワーズ症候群。18番はE群で最小、p腕が短く、q12・q22の濃染2本。'},
+{k:'t13',name:'トリソミー13',f:s=>`47,${s},+13`,extra:['13'],near:s=>`47,${s},+14`,ex:'パトウ症候群。13番はq腕の遠位側に濃染が多く、14・15番（近位側が濃い）と区別する。'},
+{k:'p8',name:'トリソミー8',f:s=>`47,${s},+8`,extra:['8'],near:s=>`47,${s},+10`,ex:'骨髄系腫瘍（MDS、AMLなど）で頻度の高い数的異常。体質性はほとんどがモザイク。8番は特徴に乏しく、C群内の識別力が問われる。'},
+{k:'x0',name:'45,X',sex:'X',f:()=>'45,X',near:()=>'46,X,i(X)(q10)',ex:'ターナー症候群。モザイクや構造異常X（i(Xq)など）を伴う例も多く、実務では計数細胞数を増やして確認する。'},
+{k:'xxy',name:'47,XXY',sex:'XXY',f:()=>'47,XXY',near:()=>'47,XYY',ex:'クラインフェルター症候群。X染色体はC群に属し、7番と同程度の大きさ。'},
+{k:'t922',name:'t(9;22) Ph染色体',f:s=>`46,${s},t(9;22)(q34;q11.2)`,near:s=>`46,${s},t(9;22)(q22;q12)`,
+ der:()=>{const a=at('9','q34',.12),b=bd('22','q11.2').e;return[{rep:'9',lab:'der(9)',segs:[['9',0,a],['22',b,END('22')]]},{rep:'22',lab:'der(22)',segs:[['22',0,b],['9',a,END('9')]]}]},
+ ex:'フィラデルフィア（Ph）染色体。9q34のABL1と22q11.2のBCRが融合し、der(22)上にBCR::ABL1が形成される。Ph染色体（der(22)）は正常22番より小さい。CMLのほぼ全例、成人B-ALLの一部にみられる。高解像度ではt(9;22)(q34.1;q11.2)と記載。'},
+{k:'t1517',name:'t(15;17) APL',f:s=>`46,${s},t(15;17)(q24;q21)`,near:s=>`46,${s},t(15;17)(q22;q12)`,
+ der:()=>{const a=at('15','q24',.3),b=at('17','q21',.45);return[{rep:'15',lab:'der(15)',segs:[['15',0,a],['17',b,END('17')]]},{rep:'17',lab:'der(17)',segs:[['17',0,b],['15',a,END('15')]]}]},
+ ex:'急性前骨髄球性白血病（APL）。15q24のPMLと17q21のRARAが融合しPML::RARAを形成。DICを高率に合併し緊急性が高い。ATRA・亜ヒ酸が奏効する。'},
+{k:'t821',name:'t(8;21) AML',f:s=>`46,${s},t(8;21)(q22;q22)`,near:s=>`46,${s},t(8;21)(q24;q22)`,
+ der:()=>{const a=at('8','q22',.1),b=at('21','q22',.15);return[{rep:'8',lab:'der(8)',segs:[['8',0,a],['21',b,END('21')]]},{rep:'21',lab:'der(21)',segs:[['21',0,b],['8',a,END('8')]]}]},
+ ex:'RUNX1::RUNX1T1を伴うAML。比較的予後良好群。性染色体の欠失（-Y、-X）や9q欠失を付加異常として伴うことがある。高解像度ではt(8;21)(q22;q22.1)と記載。'},
+{k:'d5q',name:'del(5q)',f:s=>`46,${s},del(5)(q13q33)`,near:s=>`46,${s},del(5)(q31q35)`,
+ der:()=>[{rep:'5',lab:'del(5q)',segs:[['5',0,at('5','q13',.3)],['5',at('5','q33',.6),END('5')]]}],
+ ex:'5q欠失。単独のdel(5q)を伴うMDS（いわゆる5q−症候群）では大球性貧血と血小板増多を示し、レナリドミドが有効。切断点は症例により異なる。'}
+];
+
+const ROWS=[['1','2','3',0,'4','5'],['6','7','8','9','10','11','12',0,'X'],['13','14','15',0,'16','17','18'],['19','20',0,'21','22',0,'Y']];
+const SW=56,GG=20;
+const $=id=>document.getElementById(id);
+const sv=$('sv'),defs=$('defs'),bgL=$('bg'),pcL=$('pcs'),msg=$('msg');
+const LV={1:'かんたん',2:'ふつう',3:'むずかしい'};
+const rnd=n=>Math.floor(Math.random()*n);
+const shuf=a=>{for(let i=a.length-1;i>0;i--){const j=rnd(i+1);[a[i],a[j]]=[a[j],a[i]]}return a};
+const fmt=ms=>{const s=Math.floor(ms/1000);return String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0')};
+
+function bandFill(b){switch(b.c){case 'n':return'#f6f3ef';case '1':return'#cfc8c4';case '2':return'#a39a97';case '3':return'#6c6260';case '4':return'#2f2928';case 'a':return'#80706e';case 's':return'#e0dad6';case 'v':return b.chr==='9'?'url(#hl)':(['1','16','Y'].includes(b.chr)?'url(#hv)':'#938a87')}return'#ccc'}
+function shape(P,cid,extra=''){
+ const top=-P.cen*S,bot=(P.len-P.cen)*S,L=bot-top;
+ const st=P.bands.filter(b=>b.c==='s').map(b=>[(b.s-P.cen)*S,(b.e-P.cen)*S]);
+ const hw=y=>{const d=Math.min(y-top,bot-y);let h=d<R?Math.sqrt(Math.max(0,R*R-(R-d)**2)):R;h*=1-0.42*Math.exp(-((y/3.2)**2));for(const [a,b] of st)if(y>a-1&&y<b+1)h=Math.min(h,R*.36);return h};
+ const N=Math.max(30,Math.ceil(L/.6)),lf=[],rt=[];
+ for(let i=0;i<=N;i++){const y=top+L*i/N,h=hw(y);lf.push((-h).toFixed(2)+','+y.toFixed(2));rt.push(h.toFixed(2)+','+y.toFixed(2))}
+ const d='M'+lf.join('L')+'L'+rt.reverse().join('L')+'Z';
+ const rects=P.bands.map(b=>`<rect x="${-R}" y="${((b.s-P.cen)*S).toFixed(2)}" width="${W}" height="${((b.e-b.s)*S+.05).toFixed(2)}" fill="${bandFill(b)}"/>`).join('');
+ return{clip:`<clipPath id="${cid}"><path d="${d}"/></clipPath>`,body:`${extra}<g clip-path="url(#${cid})">${rects}<line x1="0" y1="${(top+R).toFixed(1)}" x2="0" y2="${(bot-R).toFixed(1)}" stroke="rgba(255,255,255,.28)" stroke-width=".7"/></g><path class="ol" d="${d}"/>`,top,bot};
+}
+const PAT='<pattern id="gp" width="12" height="12" patternUnits="userSpaceOnUse"><rect width="12" height="12" fill="#fffdf3"/><path d="M12 0H0V12" fill="none" stroke="#bcd3f0" stroke-width=".7"/></pattern><pattern id="hv" width="3" height="3" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="3" height="3" fill="#333331"/><rect width="1.1" height="3" fill="#6d6d69"/></pattern><pattern id="hl" width="3" height="3" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="3" height="3" fill="#e6e6e3"/><rect width="1" height="3" fill="#b4b4b0"/></pattern><radialGradient id="fld"><stop offset="0" stop-color="#ffffff"/><stop offset=".8" stop-color="#f7f1f5"/><stop offset="1" stop-color="#e7dbe3"/></radialGradient><radialGradient id="nuc"><stop offset="0" stop-color="#9a7f95"/><stop offset=".7" stop-color="#7e627a"/><stop offset="1" stop-color="#b9a3b4" stop-opacity=".2"/></radialGradient>';
+
+let G=null,sel=-1,drag=null,Lay=null,ghostOn=false,grpOn=false,timer=null;
+
+function entryList(){return[{k:'normal',name:'正常核型（46,XX / 46,XY）'},{k:'rand',name:'異常核型（ランダム）'},...ABN]}
+$('mode').innerHTML=entryList().map(e=>`<option value="${e.k}">${e.k==='normal'||e.k==='rand'?e.name:'異常：'+e.name}</option>`).join('');
+
+function newGame(){
+ const mode=$('mode').value,lvl=+$('lvl').value;
+ const entry=mode==='normal'?null:mode==='rand'?ABN[rnd(ABN.length)]:ABN.find(a=>a.k===mode);
+ const sex=entry&&entry.sex?entry.sex:(Math.random()<.5?'XX':'XY');
+ let list=[];for(let i=1;i<=22;i++)list.push(String(i),String(i));list.push(...sex.split(''));
+ if(entry&&entry.extra)list.push(...entry.extra);
+ const pcs=[];
+ if(entry&&entry.der){for(const dv of entry.der()){list.splice(list.indexOf(dv.rep),1);pcs.push({lab:dv.lab,tgt:dv.rep,P:mk(dv.segs)})}}
+ for(const id of list)pcs.push({lab:id,tgt:id,P:NORM[id]});
+ shuf(pcs);
+ pcs.forEach((p,i)=>{p.i=i;p.flip=false;p.st='';p.hs=0;p.loc=null});
+ G={pcs,mode,lvl,entry,sex,iscn:entry?entry.f(sex):`46,${sex}`,slots:{},t0:0,tEnd:0,run:false,done:false,gave:false,hints:0,judges:0,wrong:0,score:0,combo:0,maxC:0,aids:new Set(),quiz:null};
+ IDS.forEach(id=>G.slots[id]=[]);
+ sel=-1;ghostOn=lvl===1;grpOn=false;
+ if(ghostOn)G.aids.add('見本シルエット');
+ let dh='',ph='';
+ for(const p of pcs){const s=shape(p.P,'c'+p.i,`<rect x="-9" y="${(-p.P.cen*S-3).toFixed(1)}" width="18" height="${(p.P.len*S+6).toFixed(1)}" fill="transparent"/>`);p.top=s.top;p.bot=s.bot;dh+=s.clip;ph+=`<g class="pc" data-i="${p.i}">${s.body}</g>`}
+ for(const id of IDS){const s=shape(NORM[id],'gh'+id);dh+=s.clip}
+ defs.innerHTML=PAT+dh;pcL.innerHTML=ph;
+ pcs.forEach(p=>p.el=pcL.querySelector(`[data-i="${p.i}"]`));
+ clearInterval(timer);$('tm').textContent='00:00';
+ scatter();layout();syncBtns();
+ hud();say(`<p><b>${entry?'異常核型ステージ':'正常核型ステージ'}・${LV[lvl]}</b>　視野の${pcs.length}本を並べよう！最初に触った瞬間にタイマーが動き出します。${entry?'並べ終えたら、最後にISCN表記クイズがあります。':''}</p>`);
+}
+
+function segD(a,b,c,d){const dd=(p,q,r)=>{const vx=r[0]-q[0],vy=r[1]-q[1],l=vx*vx+vy*vy;let t=l?((p[0]-q[0])*vx+(p[1]-q[1])*vy)/l:0;t=Math.max(0,Math.min(1,t));return Math.hypot(p[0]-q[0]-t*vx,p[1]-q[1]-t*vy)};
+ const cr=(p,q,r)=>(q[0]-p[0])*(r[1]-p[1])-(q[1]-p[1])*(r[0]-p[0]);
+ if(cr(a,b,c)*cr(a,b,d)<0&&cr(c,d,a)*cr(c,d,b)<0)return 0;return Math.min(dd(a,c,d),dd(b,c,d),dd(c,a,b),dd(d,a,b))}
+function scatter(){
+ const placed=[];const order=[...G.pcs].sort((a,b)=>b.P.len-a.P.len);
+ for(const p of order){let best=null,bd2=-1;
+  for(let t=0;t<260;t++){const a=Math.random()*360,r0=(FR-12-(p.bot-p.top)/2)*Math.sqrt(Math.random()),th=Math.random()*Math.PI*2;
+   const cx=r0*Math.cos(th),cy=r0*Math.sin(th),m=(p.top+p.bot)/2,ra=a*Math.PI/180,sn=Math.sin(ra),cs=Math.cos(ra);
+   const ox=cx+m*sn,oy=cy-m*cs,e1=[ox-p.top*sn,oy+p.top*cs],e2=[ox-p.bot*sn,oy+p.bot*cs];
+   let md=1e9;for(const q of placed)md=Math.min(md,segD(e1,e2,q[0],q[1]));
+   if(md>bd2){bd2=md;best={dx:ox,dy:oy,a,e:[e1,e2]}}if(md>W+5)break}
+  placed.push(best.e);p.loc={t:'f',dx:best.dx,dy:best.dy,a:best.a}}
+}
+
+function layout(){
+ const wide=sv.parentNode.clientWidth>=840;
+ const rowsM=ROWS.map(r=>{const ids=r.filter(Boolean);let pm=0,qm=0;for(const id of ids){pm=Math.max(pm,NORM[id].cen*S);qm=Math.max(qm,(NORM[id].len-NORM[id].cen)*S)}
+  if(G)for(const p of G.pcs)if(ids.includes(p.tgt)){pm=Math.max(pm,p.P.cen*S);qm=Math.max(qm,(p.P.len-p.P.cen)*S)}return{r,pm,qm}});
+ const rw=r=>r.reduce((s,x)=>s+(x?SW:GG),0);
+ const BW=Math.max(...ROWS.map(rw))+40;
+ let y=40;const slots={};
+ for(const m of rowsM){const base=y+m.pm+8;let x=(BW-rw(m.r))/2;m.base=base;
+  for(const id of m.r){if(!id){x+=GG;continue}slots[id]={id,x,cx:x+SW/2,base,y0:base-m.pm-8,y1:base+m.qm+8};x+=SW}
+  y=base+m.qm+8+28}
+ const BH=y;const FW=2*FR+30;
+ let VW,VH,FX,FY,bx,by;
+ if(wide){VW=FW+16+BW;VH=Math.max(FW,BH);FX=FW/2;FY=VH/2;bx=FW+16;by=(VH-BH)/2}
+ else{VW=Math.max(FW,BW);FX=VW/2;FY=FW/2;bx=(VW-BW)/2;by=FW+4;VH=by+BH}
+ for(const s of Object.values(slots)){s.x+=bx;s.cx+=bx;s.base+=by;s.y0+=by;s.y1+=by}
+ Lay={wide,VW,VH,FX,FY,bx,by,BW,BH,slots};
+ sv.setAttribute('viewBox',`0 0 ${VW} ${VH}`);
+ let h=`<circle cx="${FX}" cy="${FY}" r="${FR+9}" fill="none" stroke="#3a3a3a" stroke-width="6"/><circle cx="${FX}" cy="${FY}" r="${FR}" fill="url(#fld)"/><circle cx="${FX}" cy="${FY}" r="${FR-1}" fill="none" stroke="rgba(0,0,0,.35)" stroke-width="10" opacity=".5"/>`;
+ h+=`<ellipse cx="${FX+FR*.62}" cy="${FY-FR*.6}" rx="30" ry="25" fill="url(#nuc)" opacity=".75"/><ellipse cx="${FX-FR*.7}" cy="${FY+FR*.55}" rx="26" ry="23" fill="url(#nuc)" opacity=".65"/>`;
+ h+=`<text x="${FX-FR-4}" y="${FY-FR+8}" fill="#ffd84d" style="font:400 14px 'Dela Gothic One',sans-serif">接眼レンズ ×100</text>`;
+ h+=`<rect x="${bx+6}" y="${by+8}" width="${BW-12}" height="${BH-14}" rx="14" fill="url(#gp)" stroke="#141414" stroke-width="2.5"/><rect x="${bx+18}" y="${by+1}" width="128" height="26" rx="6" fill="#d1237a" stroke="#141414" stroke-width="2" transform="rotate(-3 ${bx+82} ${by+14})"/><text x="${bx+82}" y="${by+19}" text-anchor="middle" fill="#fff" transform="rotate(-3 ${bx+82} ${by+14})" style="font:400 14px 'Dela Gothic One',sans-serif">核型ノート</text>`;
+ for(const g of Object.keys(GRP)){const ss=GRP[g].map(id=>slots[id]);
+  if(grpOn){for(const s of ss)h+=`<rect x="${s.x+2}" y="${s.y0}" width="${SW-4}" height="${s.y1-s.y0+20}" rx="5" fill="${GCOL[g]}"/>`;
+   const f=ss.filter(s=>s.id!=='X'&&s.id!=='Y')[0];h+=`<text class="glab" x="${f.x+3}" y="${f.y0+12}">${g}</text>`;
+   if(g==='C'||g==='G'){const s=slots[g==='C'?'X':'Y'];h+=`<text class="glab" x="${s.x+3}" y="${s.y0+12}">${g}</text>`}}}
+ for(const s of Object.values(slots)){
+  if(ghostOn)h+=`<g opacity=".28" transform="translate(${s.cx} ${s.base})">${shape(NORM[s.id],'gh'+s.id).body}</g>`;
+  h+=`<line x1="${s.x+6}" x2="${s.x+SW-6}" y1="${s.y1+2}" y2="${s.y1+2}" stroke="#141414" stroke-width="2" stroke-linecap="round"/><text class="slab" x="${s.cx}" y="${s.y1+17}">${s.id}</text>`;
+  h+=`<rect class="slot" data-s="${s.id}" x="${s.x+1}" y="${s.y0}" width="${SW-2}" height="${s.y1-s.y0+20}" rx="5"/>`}
+ bgL.innerHTML=h;posAll();
+}
+function posOf(p){
+ if(p.loc.t==='f')return{x:Lay.FX+p.loc.dx,y:Lay.FY+p.loc.dy,a:p.loc.a};
+ if(p.loc.t==='d')return p.loc;
+ const s=Lay.slots[p.loc.s],arr=G.slots[p.loc.s],n=arr.length,k=arr.indexOf(p.i),gap=n>1?Math.min(W+6,(SW-W-6)/(n-1)):0;
+ return{x:s.cx+(k-(n-1)/2)*gap,y:s.base,a:p.flip?180:0}}
+function setT(p){const q=posOf(p);p.cur=q;p.el.style.transform=`translate(${q.x}px,${q.y}px) rotate(${q.a}deg)`;p.el.setAttribute('class','pc'+(p.st?' '+p.st:'')+(sel===p.i?' sel':'')+(p.sh?' shake':'')+(drag&&drag.i===p.i&&drag.mv?' drag':''))}
+function hud(){if(!G)return;$('sc').textContent=G.score;$('cb').textContent='×'+G.combo;$('pg').textContent=G.pcs.filter(p=>!(p.loc.t==='s'&&p.loc.s===p.tgt)).length}
+function bump(id){const e=$(id).parentNode;e.classList.remove('pop');void e.offsetWidth;e.classList.add('pop')}
+function fly(x,y,t,c){const el=document.createElementNS('http://www.w3.org/2000/svg','text');el.setAttribute('x',x);el.setAttribute('y',y);el.setAttribute('class','fly');el.setAttribute('fill',c);el.textContent=t;$('fx').appendChild(el);setTimeout(()=>el.remove(),950)}
+function fb(pc){if(pc.loc.t!=='s')return;const s=Lay.slots[pc.loc.s];
+ if(pc.loc.s===pc.tgt){if(!pc.got){pc.got=1;G.combo++;G.maxC=Math.max(G.maxC,G.combo);const pts=100+20*(G.combo-1);G.score+=pts;fly(s.cx,s.y0+14,'+'+pts+(G.combo>2?' コンボ'+G.combo:''),'#2456d6');bump('sc');if(G.combo>1)bump('cb')}pc.st=(G.lvl===3&&pc.flip)?'flip':'ok'}
+ else{G.combo=0;G.score=Math.max(0,G.score-30);G.wrong++;fly(s.cx,s.y0+14,'-30','#e0312b');pc.st='bad';pc.sh=1;setTimeout(()=>{pc.sh=0;setT(pc)},420)}
+ hud();posAll()}
+function posAll(){if(G)G.pcs.forEach(setT);prog()}
+function prog(){hud()}
+
+function svgPt(e){const pt=sv.createSVGPoint();pt.x=e.clientX;pt.y=e.clientY;return pt.matrixTransform(sv.getScreenCTM().inverse())}
+function slotAt(p){for(const s of Object.values(Lay.slots))if(p.x>=s.x&&p.x<=s.x+SW&&p.y>=s.y0-6&&p.y<=s.y1+22)return s.id;return null}
+function inField(p){return Math.hypot(p.x-Lay.FX,p.y-Lay.FY)<=FR+10}
+function unslot(p){if(p.loc.t==='s'){const a=G.slots[p.loc.s];a.splice(a.indexOf(p.i),1)}}
+function put(p,sid,fromField){unslot(p);
+ if(G.lvl===3){if(fromField){const na=((p.cur.a%360)+360)%360;p.flip=na>90&&na<270}}else p.flip=false;
+ p.loc={t:'s',s:sid};G.slots[sid].push(p.i);p.st=''}
+function startT(){if(G.run||G.done)return;G.run=true;G.t0=performance.now();timer=setInterval(()=>{$('tm').textContent=fmt(performance.now()-G.t0)},250)}
+function select(i){sel=i;posAll();syncBtns()}
+
+sv.addEventListener('pointerdown',e=>{if(!G)return;const pe=e.target.closest('.pc'),p=svgPt(e);
+ if(pe&&!G.done){const pc=G.pcs[+pe.dataset.i];startT();drag={i:pc.i,ox:p.x-pc.cur.x,oy:p.y-pc.cur.y,sx:p.x,sy:p.y,mv:false,from:{...pc.loc},a:pc.cur.a};sv.setPointerCapture(e.pointerId);e.preventDefault();return}
+ const sl=e.target.closest('.slot');if(sl&&sel>=0&&!G.done){const pc=G.pcs[sel];put(pc,sl.dataset.s,pc.loc.t==='f');select(-1);fb(pc);check();return}
+ if(sel>=0)select(-1)});
+let hov=null;
+sv.addEventListener('pointermove',e=>{if(!drag)return;const p=svgPt(e),pc=G.pcs[drag.i];
+ if(!drag.mv){if(Math.hypot(p.x-drag.sx,p.y-drag.sy)<4)return;drag.mv=true;pcL.appendChild(pc.el);if(pc.loc.t==='s'){unslot(pc);posAll()}}
+ pc.loc={t:'d',x:p.x-drag.ox,y:p.y-drag.oy,a:drag.a};setT(pc);if(e.clientY<70)scrollBy(0,-14);else if(e.clientY>innerHeight-70)scrollBy(0,14);
+ const s=slotAt(p);if(s!==hov){if(hov)bgL.querySelector(`[data-s="${hov}"]`).classList.remove('hov');hov=s;if(s)bgL.querySelector(`[data-s="${s}"]`).classList.add('hov')}});
+function endDrag(e){if(!drag)return;const pc=G.pcs[drag.i],d=drag;drag=null;if(hov){bgL.querySelector(`[data-s="${hov}"]`).classList.remove('hov');hov=null}
+ if(!d.mv){tap(pc);return}
+ const p=svgPt(e),s=slotAt(p);
+ if(s){pc.loc=d.from;if(d.from.t==='s')G.slots[d.from.s].includes(pc.i)||G.slots[d.from.s].push(pc.i);put(pc,s,d.from.t==='f');fb(pc)}
+ else if(inField(p)){pc.loc={t:'f',dx:pc.cur.x-Lay.FX,dy:pc.cur.y-Lay.FY,a:d.a};pc.st=''}
+ else{pc.loc=d.from;if(d.from.t==='s')G.slots[d.from.s].push(pc.i)}
+ select(-1);check()}
+sv.addEventListener('touchstart',e=>{if(e.target.closest('.pc'))e.preventDefault()},{passive:false});
+sv.addEventListener('pointerup',endDrag);sv.addEventListener('pointercancel',endDrag);
+function tap(pc){if(G.lvl===3&&pc.loc.t==='s'&&sel===pc.i){pc.flip=!pc.flip;if(pc.loc.s===pc.tgt)pc.st=pc.flip?'flip':'ok';posAll();check();return}select(sel===pc.i?-1:pc.i)}
+function check(){prog();if(G.done)return;if(G.pcs.every(p=>p.loc.t==='s'&&p.loc.s===p.tgt&&!(G.lvl===3&&p.flip))){judge();return}if(G.pcs.every(p=>p.loc.t==='s'))say('<p>全部置けました！赤やオレンジの染色体を直して完成させよう。<b>「判定！」</b>で一覧確認もできます。</p>')}
+
+function judge(){if(!G||G.done)return;G.judges++;let ok=0,bad=0,fl=0,un=0;
+ for(const p of G.pcs){if(p.loc.t!=='s'){un++;p.st='';continue}
+  if(p.loc.s!==p.tgt){p.st='bad';bad++}else if(G.lvl===3&&p.flip){p.st='flip';fl++}else{p.st='ok';ok++}}
+ posAll();
+ if(!un&&!bad&&!fl){if(G.entry)quiz();else finish(true);return}
+ say(`<p><b>チェック ${G.judges}回目</b>：正しい位置 ${ok}本、<span style="color:var(--bad)">誤り ${bad}本</span>${G.lvl===3?`、<span style="color:var(--flip)">上下逆 ${fl}本</span>`:''}、未配置 ${un}本。</p><p>赤枠の染色体を選んで「ヒント」を使うこともできます。</p>`)}
+function quiz(){const s=G.sex,right=G.iscn;
+ const s2=(s==='XX'||s==='XY')?s:'XX';let opts=[right,G.entry.near(s)];for(const a of shuf([...ABN]))if(opts.length<4){const v=a.f(a.sex?a.sex:s2);if(!opts.includes(v))opts.push(v)}
+ opts=shuf(opts.slice(0,4));G.quiz={opts,right};clearInterval(timer);G.tEnd=performance.now();
+ say(`<h3>配置クリア！ラストクイズ</h3><p>この核型をISCNで書くと？（正解で+500点。タイマーは止まっています）</p><div class="q">${opts.map((o,i)=>`<button data-q="${i}">${o}</button>`).join('')}</div>`);
+ msg.querySelectorAll('[data-q]').forEach(b=>b.addEventListener('click',()=>{const v=opts[+b.dataset.q];G.quizOK=v===right;finish(true)}))}
+function finish(ok){if(G.done)return;G.done=true;if(!G.tEnd)G.tEnd=G.run?performance.now():G.t0;clearInterval(timer);const t=G.run?G.tEnd-G.t0:0;$('tm').textContent=fmt(t);
+ G.pcs.forEach(p=>{if(p.loc.t==='s'&&p.loc.s===p.tgt&&!p.flip)p.st='ok'});posAll();syncBtns();
+ let bonus=0,stars=0;
+ if(!G.gave){bonus=Math.max(0,Math.round(900-t/1000)*2);if(G.entry&&G.quizOK)bonus+=500;G.score+=bonus;
+  stars=3;if(G.wrong>3||G.hints>2)stars=2;if(G.wrong>10||G.hints>6)stars=1;if(G.entry&&!G.quizOK)stars=Math.max(1,stars-1)}
+ hud();const ranks=['見習い','一人前','頼れる先輩','核型マイスター'];const rank=G.gave?'':ranks[Math.max(0,Math.min(3,stars+G.lvl-2))];
+ const key='kp-best-'+(G.entry?G.entry.k:'normal')+'-'+G.lvl;let best=0,nb=false;
+ try{best=+localStorage.getItem(key)||0;if(!G.gave&&G.score>best){localStorage.setItem(key,String(G.score));nb=best>0}}catch(_){}
+ const aids=[...G.aids].join('・')||'なし';
+ const qz=G.entry?(G.gave?'—':(G.quizOK?'正解':'不正解（正答：'+G.iscn+'）')):'—';
+ const txt=`カリオパズル46 ${new Date().toLocaleDateString('ja-JP')} / ${G.iscn} / ${LV[G.lvl]} / スコア ${G.score} / ★${stars} ${rank} / 時間 ${G.gave?'ギブアップ':fmt(t)} / ミス ${G.wrong} / ヒント ${G.hints} / 最大コンボ ${G.maxC} / 補助 ${aids} / クイズ ${qz}`;
+ say(`${G.gave?'<h3>ギブアップ！答えはこちら</h3>':`<div class="stars">${'<i>★</i>'.repeat(stars)}${'<u>★</u>'.repeat(3-stars)}</div><h3>クリア！<span class="rank">${rank}</span></h3>`}
+ <p>核型：<b>${G.iscn}</b></p>
+ <div class="res"><div>スコア<b>${G.score}</b></div><div>タイム<b>${G.gave?'—':fmt(t)}</b></div><div>タイムボーナス<b>${G.gave?'—':'+'+bonus}</b></div><div>最大コンボ<b>${G.maxC}</b></div><div>ミス<b>${G.wrong}</b></div><div>ヒント<b>${G.hints}</b></div>${G.entry?`<div>クイズ<b>${qz.slice(0,3)}</b></div>`:''}${nb?`<div>自己ベスト更新<b>前回 ${best}</b></div>`:(best&&!G.gave?`<div>自己ベスト<b>${Math.max(best,G.score)}</b></div>`:'')}</div>
+ ${G.entry?`<p><b>${G.entry.name}</b>：${G.entry.ex}</p>`:''}
+ <p><button id="cp">記録をコピー</button> <span id="cpm" class="rec"></span></p><p class="rec">${txt}</p>`);
+ if(!G.gave&&!matchMedia('(prefers-reduced-motion: reduce)').matches){const cols=['#d1237a','#2456d6','#ffd84d','#fff','#141414'];for(let i=0;i<46;i++){const c=document.createElement('div');c.className='cf';c.style.left=Math.random()*100+'vw';c.style.background=cols[i%5];c.style.animationDuration=(1.6+Math.random()*1.6)+'s';c.style.animationDelay=Math.random()*.6+'s';document.body.appendChild(c);setTimeout(()=>c.remove(),4000)}}
+ $('cp').addEventListener('click',async()=>{try{await navigator.clipboard.writeText(txt);$('cpm').textContent='コピーしました'}catch(_){$('cpm').textContent='コピーできませんでした。下の文を選択してコピーしてください'}})}
+function hint(){if(!G||G.done)return;if(sel<0){say('<p>まず染色体を1本タップして選んでから「ヒント」を押してね。</p>');return}
+ const p=G.pcs[sel],g=gOf(p.tgt);G.hints++;p.hs++;G.score=Math.max(0,G.score-20);hud();
+ if(p.hs===1)say(`<p><b>ヒント（群）</b>：この染色体は<b>${g}群</b>です。${g}群は${GDESC[g]}。</p><p>もう一度「ヒント」で番号と主要バンドを表示します。</p>`);
+ else say(`<p><b>ヒント（番号）</b>：<b>${p.lab===p.tgt?p.tgt+'番':p.lab}</b>${p.lab!==p.tgt?`（${p.tgt}番のセントロメアをもつ派生染色体なので${p.tgt}番の位置へ）`:''}。${FEAT[p.tgt]}</p>`)}
+function giveUp(){if(!G||G.done)return;G.gave=true;if(G.run)G.tEnd=performance.now();
+ for(const p of G.pcs){unslot(p);p.flip=false;p.loc={t:'s',s:p.tgt};G.slots[p.tgt].push(p.i)}finish(false)}
+function syncBtns(){$('grp').setAttribute('aria-pressed',grpOn);$('ghost').setAttribute('aria-pressed',ghostOn);
+ const d=!G||G.done;['judge','hint','ans'].forEach(k=>$(k).disabled=d);
+ $('flipb').disabled=d||!(sel>=0&&G.pcs[sel].loc.t==='s');}
+function say(h){msg.innerHTML=h}
+
+$('new').addEventListener('click',newGame);
+$('judge').addEventListener('click',judge);
+$('hint').addEventListener('click',hint);
+$('ans').addEventListener('click',giveUp);
+$('flipb').addEventListener('click',()=>{if(sel<0)return;const p=G.pcs[sel];if(p.loc.t!=='s')return;p.flip=!p.flip;if(p.loc.s===p.tgt)p.st=p.flip?'flip':'ok';posAll();check()});
+$('grp').addEventListener('click',()=>{grpOn=!grpOn;if(grpOn&&G&&!G.done)G.aids.add('群カラー');layout();syncBtns()});
+$('ghost').addEventListener('click',()=>{ghostOn=!ghostOn;if(ghostOn&&G&&!G.done)G.aids.add('見本シルエット');layout();syncBtns()});
+$('lvl').addEventListener('change',newGame);$('mode').addEventListener('change',newGame);
+let lastWide=null;const ro=new ResizeObserver(()=>{const w=sv.parentNode.clientWidth>=840;if(w!==lastWide){lastWide=w;if(G)layout()}});ro.observe(sv.parentNode);
+
+$('gtab').innerHTML='<thead><tr><th>群</th><th>番号</th><th>特徴</th></tr></thead><tbody>'+Object.keys(GRP).map(g=>`<tr><td><b>${g}</b></td><td style="white-space:nowrap">${GRP[g].join('、')}</td><td>${GDESC[g]}</td></tr>`).join('')+'</tbody>';
+$('cards').innerHTML=IDS.map(id=>{const P=NORM[id],s=shape(P,'m'+id),h=P.len*S;return`<div class="card"><svg viewBox="-12 ${(s.top-6).toFixed(1)} 24 ${(h+12).toFixed(1)}" style="width:30px" aria-hidden="true"><defs>${s.clip}</defs>${s.body.replace('class="ol"','fill="none" stroke="#2b2b2b" stroke-width=".7"')}</svg><div><h4>${id==='X'||id==='Y'?id+'染色体':id+'番'}（${gOf(id)}群）</h4><p>${FEAT[id]}</p></div></div>`}).join('');
+$('abx').innerHTML=ABN.map(a=>`<p><b>${a.name}</b>（例：${a.f(a.sex||'XY')}）：${a.ex}</p>`).join('');
+newGame();
+}
+</script>
+</body>
+</html>
